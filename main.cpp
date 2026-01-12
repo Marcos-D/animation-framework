@@ -1,0 +1,108 @@
+#include "Window.h"
+#include "core.h"
+#include "Skeleton.h"
+
+void error_callback(int error, const char* description) {
+    // Print error.
+    std::cerr << description << std::endl;
+}
+
+void setup_callbacks(GLFWwindow* window) {
+    // Set the error callback.
+    glfwSetErrorCallback(error_callback);
+    // Set the window resize callback.
+    glfwSetWindowSizeCallback(window, Window::resizeCallback);
+
+    // Set the key callback.
+    glfwSetKeyCallback(window, Window::keyCallback);
+
+    // Set the mouse and cursor callbacks
+    glfwSetMouseButtonCallback(window, Window::mouse_callback);
+    glfwSetCursorPosCallback(window, Window::cursor_callback);
+}
+
+void setup_opengl_settings() {
+    // Enable depth buffering.
+    glEnable(GL_DEPTH_TEST);
+    // Related to shaders and z value comparisons for the depth buffer.
+    glDepthFunc(GL_LEQUAL);
+    // Set polygon drawing mode to fill front and back of each polygon.
+    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+    // Set clear color to black.
+    glClearColor(0.0, 0.0, 0.0, 0.0);
+}
+
+void print_versions() {
+    // Get info of GPU and supported OpenGL version.
+    std::cout << "Renderer: " << glGetString(GL_RENDERER) << std::endl;
+    std::cout << "OpenGL version supported: " << glGetString(GL_VERSION)
+              << std::endl;
+
+    // If the shading language symbol is defined.
+#ifdef GL_SHADING_LANGUAGE_VERSION
+    std::cout << "Supported GLSL version is: " << glGetString(GL_SHADING_LANGUAGE_VERSION) << std::endl;
+#endif
+}
+
+int main(int argc, char** argv) {
+    std::string skelFile = "";
+    std::string skinFile = "";
+
+    if (argc > 1) {
+        std::string arg1 = argv[1];
+        if (arg1.find(".skel") != std::string::npos) {
+            skelFile = arg1;
+        } else if (arg1.find(".skin") != std::string::npos) {
+            skinFile = arg1;
+        }
+    }
+    if (argc > 2) {
+        std::string arg2 = argv[2];
+        if (arg2.find(".skel") != std::string::npos) {
+            skelFile = arg2;
+        } else if (arg2.find(".skin") != std::string::npos) {
+            skinFile = arg2;
+        }
+    }
+
+    if (skelFile.empty() && skinFile.empty()) {
+        std::cerr << "Error: No valid .skel or .skin file provided." << std::endl;
+        return EXIT_FAILURE;
+    }
+
+    std::cout << "Using skeleton file: " << (skelFile.empty() ? "NONE" : skelFile) << std::endl;
+    std::cout << "Using skin file: " << (skinFile.empty() ? "NONE" : skinFile) << std::endl;
+    std::cout << "creating window... + " << std::endl;
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_COMPAT_PROFILE);
+    GLFWwindow* window = Window::createWindow(800, 600);
+    if (!window) exit(EXIT_FAILURE);
+
+    // Print OpenGL and GLSL versions.
+    print_versions();
+    // Setup callbacks.
+    setup_callbacks(window);
+    // Setup OpenGL settings.
+    setup_opengl_settings();
+
+    // Initialize the shader program; exit if initialization fails.
+    if (!Window::initializeProgram()) exit(EXIT_FAILURE);
+    // Initialize objects/pointers for rendering; exit if initialization fails.
+    if (!Window::initializeObjects(skelFile, skinFile)) exit(EXIT_FAILURE);
+
+    // Loop while GLFW window should stay open.
+    while (!glfwWindowShouldClose(window)) {
+        // Main render display callback. Rendering of objects is done here.
+        Window::displayCallback(window);
+
+        // Idle callback. Updating objects, etc. can be done here.
+        Window::idleCallback();
+    }
+
+    Window::cleanUp();
+    // Destroy the window.
+    glfwDestroyWindow(window);
+    // Terminate GLFW.
+    glfwTerminate();
+
+    exit(EXIT_SUCCESS);
+}

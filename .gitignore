@@ -1,0 +1,22 @@
+# Visual Studio
+.vs/
+*.suo
+*.VC.db
+*.VC.opendb
+*.ipch
+
+# Build output
+build/
+out/
+*.obj
+*.pdb
+*.ilk
+*.idb
+*.log
+*.tlog
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
